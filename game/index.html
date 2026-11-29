@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPANSMITH — Bridgewright Sandbox</title>
+<style>
+  :root {
+    --hud: #1d2438;
+    --hud-edge: #39415e;
+    --accent: #ffb347;
+    --accent-dark: #e08a2e;
+    --text: #f2ede3;
+    --muted: #aab2c5;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #141824; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #stage { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  #ui { display: flex; flex-direction: column; }
+  .toolbar {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    background: var(--hud); color: var(--text);
+    padding: 8px 14px; border-bottom: 2px solid var(--hud-edge); z-index: 5;
+  }
+  .brand { font-weight: 800; letter-spacing: 2px; font-size: 17px; white-space: nowrap; }
+  .brand-mark { color: var(--accent); font-size: 20px; }
+  .tools { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tool {
+    background: #2a3250; color: var(--text); border: 1px solid var(--hud-edge);
+    border-radius: 8px; padding: 7px 10px; font-size: 13px; cursor: pointer;
+    transition: background 0.12s, transform 0.06s, border-color 0.12s;
+  }
+  .tool:hover { background: #38436a; }
+  .tool:active { transform: translateY(1px); }
+  .tool.active { background: var(--accent); color: #241a08; border-color: var(--accent-dark); font-weight: 700; }
+  .tool-key {
+    display: inline-block; min-width: 16px; text-align: center;
+    background: rgba(0,0,0,0.25); border-radius: 4px; padding: 0 3px; margin-right: 4px; font-size: 11px;
+  }
+  .tool.active .tool-key { background: rgba(0,0,0,0.18); }
+  .tool-cost { color: var(--muted); font-size: 11px; margin-left: 4px; }
+  .tool.active .tool-cost { color: #5d4632; }
+  .actions { display: flex; gap: 6px; margin-left: auto; }
+  .action {
+    background: #2a3250; color: var(--text); border: 1px solid var(--hud-edge);
+    border-radius: 8px; padding: 7px 12px; font-size: 13px; cursor: pointer;
+    transition: background 0.12s, transform 0.06s;
+  }
+  .action:hover { background: #38436a; }
+  .action:active { transform: translateY(1px); }
+  .action.test { background: var(--accent); color: #241a08; border-color: var(--accent-dark); font-weight: 700; }
+  .action.test:hover { background: #ffc46b; }
+  .action.test.live { background: #ff5a4e; border-color: #c93a30; color: #fff; }
+  .action.active { background: var(--accent); color: #241a08; border-color: var(--accent-dark); font-weight: 700; }
+  .action.muted { opacity: 0.55; }
+  .hud {
+    display: flex; gap: 22px; align-items: center;
+    background: #232a42; color: var(--text); padding: 6px 16px; font-size: 13px;
+    border-bottom: 1px solid var(--hud-edge); z-index: 5;
+  }
+  .hud-item { white-space: nowrap; }
+  .hud-item b, .hud-item strong { color: var(--accent); }
+  #wrap { flex: 1; position: relative; min-height: 0; }
+  #game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+  .hint {
+    position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+    background: rgba(29, 36, 56, 0.85); color: var(--muted); font-size: 12px;
+    padding: 6px 14px; border-radius: 20px; pointer-events: none; white-space: nowrap; z-index: 4;
+  }
+  .flash {
+    position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%) scale(0.96);
+    background: rgba(120, 30, 22, 0.92); color: #ffd9a0; font-size: 15px; font-weight: 600;
+    padding: 10px 18px; border-radius: 10px; opacity: 0; pointer-events: none;
+    transition: opacity 0.15s, transform 0.15s; z-index: 6;
+  }
+  .flash.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .result-overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(10, 12, 22, 0.45); z-index: 7;
+  }
+  .result-overlay.hidden { display: none; }
+  .result-card {
+    background: var(--hud); color: var(--text); border: 2px solid var(--hud-edge);
+    border-radius: 16px; padding: 26px 30px; width: 420px; max-width: 90vw;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.5); text-align: center;
+  }
+  .result-card h2 { margin: 0 0 8px; font-size: 30px; letter-spacing: 2px; color: var(--accent); }
+  .result-card p { margin: 0 0 16px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .result-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+  .result-stats div { background: #2a3250; border-radius: 10px; padding: 10px; }
+  .result-stats b { display: block; font-size: 18px; color: var(--accent); }
+  .result-stats span { font-size: 12px; color: var(--muted); }
+  .result-buttons { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="ui"></div>
+  <div id="wrap">
+    <canvas id="game" width="1280" height="800" aria-label="SPANSMITH: build a bridge across the chasm and drive the cart over it"></canvas>
+    <p id="status" role="status" aria-live="polite"></p>
+  </div>
+</div>
+<script type="module">
+  import { Game } from './src/main.js';
+  const canvas = document.getElementById('game');
+  const game = new Game(canvas);
+  game.start();
+</script>
+</body>
+</html>
